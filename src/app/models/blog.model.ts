@@ -1,6 +1,8 @@
 import {getPool} from "../../config/db";
 import { RowDataPacket, ResultSetHeader } from 'mysql2';
 import Logger from '../../config/logger';
+import fs from 'mz/fs';
+import path from 'path';
 
 const getAll = async (filters: any): Promise<any> => {
     const conn = await getPool().getConnection();
@@ -383,5 +385,65 @@ const getSeriesByUser = async (id: number): Promise<string[]> => {
     }
 };
 
+const getImage = async (blogId: number): Promise<string | null> => {
+    const conn = await getPool().getConnection();
+    const query = 'SELECT image_filename FROM blog WHERE id = ?';
+
+    try {
+        const [result] = await conn.query<RowDataPacket[]>(query, [blogId]);
+        if (result.length === 0) return undefined; // blog not found
+        return result[0].image_filename ?? null;
+    } catch (err) {
+        Logger.error(err.sql);
+        throw err;
+    } finally {
+        conn.release();
+    }
+};
+
+const setImage = async (blogId: number, filename: string): Promise<void> => {
+    const conn = await getPool().getConnection();
+    const query = 'UPDATE blog SET image_filename = ? WHERE id = ?';
+
+    try {
+        await conn.query(query, [filename, blogId]);
+    } catch (err) {
+        Logger.error(err.sql);
+        throw err;
+    } finally {
+        conn.release();
+    }
+};
+
+const imageDir = path.join(__dirname, '../../../storage/images');
+
+const readImageFile = async (filename: string): Promise<Buffer> => {
+    try {
+        return await fs.readFile(path.join(imageDir, filename));
+    } catch (err) {
+        Logger.error(err);
+        throw err;
+    }
+};
+
+const imageFileExists = async (filename: string): Promise<boolean> => {
+    try {
+        return await fs.exists(path.join(imageDir, filename));
+    } catch (err) {
+        Logger.error(err);
+        throw err;
+    }
+};
+
+const saveImageFile = async (filename: string, data: Buffer): Promise<void> => {
+    try {
+        await fs.writeFile(path.join(imageDir, filename), data);
+    } catch (err) {
+        Logger.error(err);
+        throw err;
+    }
+};
+
 export { getAll, getById, insert, alter, remove, getAllCities, getAllCategories, categoryExists, cityExists,
-    getUserFromToken, seriesExistsByOtherUser, getCreatorId, getSeries, hasComments, getUserById, getSeriesByUser };
+    getUserFromToken, seriesExistsByOtherUser, getCreatorId, getSeries, hasComments, getUserById, getSeriesByUser,
+    getImage, setImage, readImageFile, imageFileExists, saveImageFile };
