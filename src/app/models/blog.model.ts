@@ -360,7 +360,7 @@ const hasComments = async (id: number): Promise<boolean> => {
 
 const getUserById = async (id: number): Promise<any> => {
     const conn = await getPool().getConnection();
-    const query = 'SELECT id FROM user WHERE id = ?';
+    const query = 'SELECT * FROM user WHERE id = ?';
 
     try {
         const [result] = await conn.query<RowDataPacket[]>(query, [id]);
