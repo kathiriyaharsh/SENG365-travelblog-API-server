@@ -1,15 +1,11 @@
+import bcrypt from "bcrypt";
+
 const hash = async (password: string): Promise<string> => {
-    // todo: your hashing function goes here
-    return Promise.resolve(password);
+    return bcrypt.hash(password, 10);
 }
 
 const compare = async (password: string, comp: string): Promise<boolean> => {
-    // todo: your comparison function goes here
-    if (password === comp) {
-        return Promise.resolve(true)
-    } else {
-        return Promise.resolve(false)
-    }
+    return bcrypt.compare(password, comp);
 }
 
 export {hash, compare}
