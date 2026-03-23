@@ -1,8 +1,11 @@
 import {getPool} from "../../config/db";
-import { RowDataPacket, ResultSetHeader } from 'mysql2';
-import Logger from '../../config/logger';
-import fs from 'mz/fs';
-import path from 'path';
+import { RowDataPacket, ResultSetHeader } from "mysql2";
+import Logger from "../../config/logger";
+import fs from "mz/fs";
+import path from "path";
+
+const imageDir = path.join(__dirname, '../../../storage/images');
+const VALID_REACTIONS = ['REACTION_1', 'REACTION_2', 'REACTION_3', 'REACTION_4', 'REACTION_5'];
 
 const getAll = async (filters: any): Promise<any> => {
     const conn = await getPool().getConnection();
@@ -415,8 +418,6 @@ const setImage = async (blogId: number, filename: string): Promise<void> => {
     }
 };
 
-const imageDir = path.join(__dirname, '../../../storage/images');
-
 const readImageFile = async (filename: string): Promise<Buffer> => {
     try {
         return await fs.readFile(path.join(imageDir, filename));
@@ -444,6 +445,141 @@ const saveImageFile = async (filename: string, data: Buffer): Promise<void> => {
     }
 };
 
+const getAllReactions = async (blogId: number): Promise<any[]> => {
+    const conn = await getPool().getConnection();
+    const query = 'SELECT user_id AS userId, reaction FROM blog_reactions WHERE blog_id = ?';
+
+    try {
+        const [result] = await conn.query<RowDataPacket[]>(query, [blogId]);
+        return result;
+    } catch (err) {
+        Logger.error(err.sql);
+        throw err;
+    } finally {
+        conn.release();
+    }
+};
+
+const blogExists = async (blogId: number): Promise<boolean> => {
+    const conn = await getPool().getConnection();
+    const query = 'SELECT id FROM blog WHERE id = ?';
+
+    try {
+        const [result] = await conn.query<RowDataPacket[]>(query, [blogId]);
+        return result.length > 0;
+    } catch (err) {
+        Logger.error(err.sql);
+        throw err;
+    } finally {
+        conn.release();
+    }
+};
+
+const isValidReaction = (reaction: string): boolean => {
+    return VALID_REACTIONS.includes(reaction);
+};
+
+const addReaction = async (blogId: number, userId: number, reaction: string): Promise<void> => {
+    const conn = await getPool().getConnection();
+    const query = `INSERT INTO blog_reactions (blog_id, user_id, reaction)
+             VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE reaction = VALUES(reaction)`
+
+    try {
+        await conn.query(query, [blogId, userId, reaction]);
+    } catch (err) {
+        Logger.error(err.sql);
+        throw err;
+    } finally {
+        conn.release();
+    }
+};
+
+const getUserReaction = async (blogId: number, userId: number): Promise<string | null> => {
+    const conn = await getPool().getConnection();
+    const query = 'SELECT reaction FROM blog_reactions WHERE blog_id = ? AND user_id = ?'
+
+    try {
+        const [result] = await conn.query<RowDataPacket[]>(query, [blogId, userId]);
+        return result.length > 0 ? result[0].reaction : null;
+    } catch (err) {
+        Logger.error(err.sql);
+        throw err;
+    } finally {
+        conn.release();
+    }
+};
+
+const deleteReaction = async (blogId: number, userId: number): Promise<void> => {
+    const conn = await getPool().getConnection();
+    const query = 'DELETE FROM blog_reactions WHERE blog_id = ? AND user_id = ?'
+
+    try {
+        await conn.query(query, [blogId, userId]);
+    } catch (err) {
+        Logger.error(err.sql);
+        throw err;
+    } finally {
+        conn.release();
+    }
+};
+
+const getAllComments = async (blogId: number): Promise<any[]> => {
+    const conn = await getPool().getConnection();
+    const query = `SELECT bc.id, bc.user_id, bc.comment, u.first_name, u.last_name, bc.timestamp, bc.parent_id
+                FROM blog_comments bc
+                JOIN user u ON bc.user_id = u.id
+                WHERE bc.blog_id = ?
+                ORDER BY bc.timestamp DESC`
+
+    try {
+        const [result] = await conn.query<RowDataPacket[]>(query, [blogId]);
+        return result.map(each => ({
+            commentId:          each.id,
+            commenterId:        each.user_id,
+            comment:            each.comment,
+            commenterFirstName: each.first_name,
+            commenterLastName:  each.last_name,
+            timestamp:          each.timestamp,
+            parentId:           each.parent_id ?? null,
+        }));
+    } catch (err) {
+        Logger.error(err.sql);
+        throw err;
+    } finally {
+        conn.release();
+    }
+};
+
+const getCommentById = async (commentId: number): Promise<any> => {
+    const conn = await getPool().getConnection();
+    const query = 'SELECT id, blog_id, parent_id FROM blog_comments WHERE id = ?';
+
+    try {
+        const [result] = await conn.query<RowDataPacket[]>(query, [commentId]);
+        return result.length > 0 ? result[0] : null;
+    } catch (err) {
+        Logger.error(err.sql);
+        throw err;
+    } finally {
+        conn.release();
+    }
+};
+
+const insertComment = async (blogId: number, userId: number, comment: string, parentId?: number): Promise<void> => {
+    const conn = await getPool().getConnection();
+    const query = 'INSERT INTO blog_comments (blog_id, user_id, comment, parent_id) VALUES (?, ?, ?, ?)'
+
+    try {
+        await conn.query(query, [blogId, userId, comment, parentId ?? null]);
+    } catch (err) {
+        Logger.error(err.sql);
+        throw err;
+    } finally {
+        conn.release();
+    }
+};
+
 export { getAll, getById, insert, alter, remove, getAllCities, getAllCategories, categoryExists, cityExists,
     getUserFromToken, seriesExistsByOtherUser, getCreatorId, getSeries, hasComments, getUserById, getSeriesByUser,
-    getImage, setImage, readImageFile, imageFileExists, saveImageFile };
+    getImage, setImage, readImageFile, imageFileExists, saveImageFile, getAllReactions, blogExists, isValidReaction,
+    addReaction, getUserReaction, deleteReaction, getAllComments, getCommentById, insertComment };
