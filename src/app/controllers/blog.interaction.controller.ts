@@ -1,7 +1,7 @@
 import Logger from "../../config/logger";
 import {RequestHandler} from "express";
 import * as Blog from "../models/blog.model";
-
+import { getUserFromToken } from "../models/user.model";
 
 export const getAllBlogReactions: RequestHandler = async (req, res) => {
     try {
@@ -52,7 +52,7 @@ export const reactToBlog: RequestHandler = async (req, res) => {
             res.status(401).send();
             return;
         }
-        const authUser = await Blog.getUserFromToken(token);
+        const authUser = await getUserFromToken(token);
         if (!authUser) {
             res.statusMessage = "Unauthorized";
             res.status(401).send();
@@ -108,7 +108,7 @@ export const deleteReactionFromBlog: RequestHandler = async (req, res) => {
             res.status(401).send();
             return;
         }
-        const authUser = await Blog.getUserFromToken(token);
+        const authUser = await getUserFromToken(token);
         if (!authUser) {
             res.statusMessage = "Unauthorized";
             res.status(401).send();
@@ -181,7 +181,7 @@ export const addCommentToBlog: RequestHandler = async (req, res) => {
             res.status(401).send();
             return;
         }
-        const authUser = await Blog.getUserFromToken(token);
+        const authUser = await getUserFromToken(token);
         if (!authUser) {
             res.statusMessage = "Unauthorized";
             res.status(401).send();

@@ -1,7 +1,7 @@
 import {RequestHandler} from "express";
 import Logger from "../../config/logger";
 import * as User from "../models/user.model";
-import { imageFileExists, readImageFile, saveImageFile, getUserFromToken, getUserById} from "../models/blog.model";
+import { imageFileExists, readImageFile, saveImageFile } from "../services/imageFileHandling"
 
 const getImage: RequestHandler = async (req, res): Promise<void> => {
     try {
@@ -68,7 +68,7 @@ const setImage: RequestHandler = async (req, res): Promise<void> => {
             res.status(401).send();
             return;
         }
-        const authUser = await getUserFromToken(token);
+        const authUser = await User.getUserFromToken(token);
         if (!authUser) {
             res.statusMessage = "Unauthorized";
             res.status(401).send();
@@ -81,7 +81,7 @@ const setImage: RequestHandler = async (req, res): Promise<void> => {
             return;
         }
 
-        const user = await getUserById(id);
+        const user = await User.getUserById(id);
         if (!user) {
             res.statusMessage = "Not Found";
             res.status(404).send();
@@ -137,7 +137,7 @@ const deleteImage: RequestHandler = async (req, res): Promise<void> => {
             res.status(401).send();
             return;
         }
-        const authUser = await getUserFromToken(token);
+        const authUser = await User.getUserFromToken(token);
         if (!authUser) {
             res.statusMessage = "Unauthorized";
             res.status(401).send();

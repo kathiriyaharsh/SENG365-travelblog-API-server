@@ -1,6 +1,7 @@
 import {RequestHandler} from "express";
 import Logger from "../../config/logger";
 import * as Blog from "../models/blog.model";
+import { getUserFromToken, getUserById } from "../models/user.model";
 
 export const getAllBlogs: RequestHandler = async (req, res) => {
     try {
@@ -87,7 +88,7 @@ export const getAllBlogs: RequestHandler = async (req, res) => {
                 res.status(401).send();
                 return;
             }
-            const authUser = await Blog.getUserFromToken(token);
+            const authUser = await getUserFromToken(token);
             if (!authUser) {
                 res.statusMessage = "Unauthorized";
                 res.status(401).send();
@@ -147,7 +148,7 @@ export const addBlog: RequestHandler = async (req, res) => {
             res.status(401).send();
             return;
         }
-        const authUser = await Blog.getUserFromToken(token);
+        const authUser = await getUserFromToken(token);
         if (!authUser) {
             res.statusMessage = "Unauthorized";
             res.status(401).send();
@@ -244,7 +245,7 @@ export const updateBlog: RequestHandler = async (req, res) => {
             return;
         }
 
-        const authUser = await Blog.getUserFromToken(token);
+        const authUser = await getUserFromToken(token);
         if (!authUser) {
             res.statusMessage = "Unauthorized";
             res.status(401).send();
@@ -367,7 +368,7 @@ export const deleteBlog: RequestHandler = async (req, res) => {
             res.status(401).send();
             return;
         }
-        const authUser = await Blog.getUserFromToken(token);
+        const authUser = await getUserFromToken(token);
         if (!authUser) {
             res.statusMessage = "Unauthorized";
             res.status(401).send();
@@ -432,7 +433,7 @@ export const getSeries: RequestHandler = async (req, res): Promise<void> => {
             res.status(400).send();
             return;
         }
-        const user = await Blog.getUserById(id);
+        const user = await getUserById(id);
         if (!user) {
             res.statusMessage = "Not Found";
             res.status(404).send();

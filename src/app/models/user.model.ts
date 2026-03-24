@@ -17,6 +17,37 @@ const getUserByEmail = async (email: string): Promise<any> => {
     }
 };
 
+const getUserFromToken = async (token: string): Promise<any> => {
+    if (!token) return null;
+    const conn = await getPool().getConnection();
+    const query = 'SELECT id FROM user WHERE auth_token = ?';
+
+    try {
+        const [result] = await conn.query<RowDataPacket[]>(query, [token]);
+        return result.length > 0 ? result[0] : null;
+    } catch (err) {
+        Logger.error(err.sql);
+        throw err;
+    } finally {
+        conn.release();
+    }
+};
+
+const getUserById = async (id: number): Promise<any> => {
+    const conn = await getPool().getConnection();
+    const query = 'SELECT * FROM user WHERE id = ?';
+
+    try {
+        const [result] = await conn.query<RowDataPacket[]>(query, [id]);
+        return result.length > 0 ? result[0] : null;
+    } catch (err) {
+        Logger.error(err.sql);
+        throw err;
+    } finally {
+        conn.release();
+    }
+};
+
 const emailInUse = async (email: string, excludeId?: number): Promise<boolean> => {
     const conn = await getPool().getConnection();
 
@@ -148,4 +179,4 @@ const removeImage = async (userId: number): Promise<void> => {
     }
 };
 
-export { getUserByEmail, emailInUse, insertUser, updateUser, setAuthToken, clearAuthToken, getImage, setImage, removeImage }
+export { getUserByEmail, getUserFromToken, getUserById, emailInUse, insertUser, updateUser, setAuthToken, clearAuthToken, getImage, setImage, removeImage }

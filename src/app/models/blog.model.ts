@@ -1,10 +1,7 @@
 import {getPool} from "../../config/db";
 import { RowDataPacket, ResultSetHeader } from "mysql2";
 import Logger from "../../config/logger";
-import fs from "mz/fs";
-import path from "path";
 
-const imageDir = path.join(__dirname, '../../../storage/images');
 const VALID_REACTIONS = ['REACTION_1', 'REACTION_2', 'REACTION_3', 'REACTION_4', 'REACTION_5'];
 
 const getAll = async (filters: any): Promise<any> => {
@@ -280,22 +277,6 @@ const cityExists = async (id: number): Promise<boolean> => {
     }
 };
 
-const getUserFromToken = async (token: string): Promise<any> => {
-    if (!token) return null;
-    const conn = await getPool().getConnection();
-    const query = 'SELECT id FROM user WHERE auth_token = ?';
-
-    try {
-        const [result] = await conn.query<RowDataPacket[]>(query, [token]);
-        return result.length > 0 ? result[0] : null;
-    } catch (err) {
-        Logger.error(err.sql);
-        throw err;
-    } finally {
-        conn.release();
-    }
-};
-
 const seriesExistsByOtherUser = async (series: string, creatorId: number): Promise<boolean> => {
     const conn = await getPool().getConnection();
     const query = 'SELECT id FROM blog WHERE LOWER(series) = LOWER(?) AND creator_id != ?';
@@ -358,21 +339,6 @@ const hasComments = async (id: number): Promise<boolean> => {
     }
 };
 
-const getUserById = async (id: number): Promise<any> => {
-    const conn = await getPool().getConnection();
-    const query = 'SELECT * FROM user WHERE id = ?';
-
-    try {
-        const [result] = await conn.query<RowDataPacket[]>(query, [id]);
-        return result.length > 0 ? result[0] : null;
-    } catch (err) {
-        Logger.error(err.sql);
-        throw err;
-    } finally {
-        conn.release();
-    }
-};
-
 const getSeriesByUser = async (id: number): Promise<string[]> => {
     const conn = await getPool().getConnection();
     const query = 'SELECT DISTINCT series FROM blog WHERE creator_id = ? AND series IS NOT NULL';
@@ -415,33 +381,6 @@ const setImage = async (blogId: number, filename: string): Promise<void> => {
         throw err;
     } finally {
         conn.release();
-    }
-};
-
-const readImageFile = async (filename: string): Promise<Buffer> => {
-    try {
-        return await fs.readFile(path.join(imageDir, filename));
-    } catch (err) {
-        Logger.error(err);
-        throw err;
-    }
-};
-
-const imageFileExists = async (filename: string): Promise<boolean> => {
-    try {
-        return await fs.exists(path.join(imageDir, filename));
-    } catch (err) {
-        Logger.error(err);
-        throw err;
-    }
-};
-
-const saveImageFile = async (filename: string, data: Buffer): Promise<void> => {
-    try {
-        await fs.writeFile(path.join(imageDir, filename), data);
-    } catch (err) {
-        Logger.error(err);
-        throw err;
     }
 };
 
@@ -580,6 +519,6 @@ const insertComment = async (blogId: number, userId: number, comment: string, pa
 };
 
 export { getAll, getById, insert, alter, remove, getAllCities, getAllCategories, categoryExists, cityExists,
-    getUserFromToken, seriesExistsByOtherUser, getCreatorId, getSeries, hasComments, getUserById, getSeriesByUser,
-    getImage, setImage, readImageFile, imageFileExists, saveImageFile, getAllReactions, blogExists, isValidReaction,
+    seriesExistsByOtherUser, getCreatorId, getSeries, hasComments, getSeriesByUser,
+    getImage, setImage, getAllReactions, blogExists, isValidReaction,
     addReaction, getUserReaction, deleteReaction, getAllComments, getCommentById, insertComment };

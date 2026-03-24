@@ -3,7 +3,6 @@ import Logger from "../../config/logger";
 import * as User from "../models/user.model";
 import { hash, compare } from "../services/passwords";
 import { validate } from "../services/validator";
-import { getUserFromToken, getUserById } from "../models/blog.model";
 import randToken from "rand-token";
 
 const registerSchema = {
@@ -109,7 +108,7 @@ const logout: RequestHandler = async (req, res): Promise<void> => {
             return;
         }
 
-        const user = await getUserFromToken(token);
+        const user = await User.getUserFromToken(token);
         if (!user) {
             res.statusMessage = "Unauthorized: Cannot log out if you are not authenticated";
             res.status(401).send();
@@ -134,7 +133,7 @@ const view: RequestHandler = async (req, res): Promise<void> => {
             return;
         }
 
-        const user = await getUserById(id);
+        const user = await User.getUserById(id);
         if (!user) {
             res.statusMessage = "Not Found";
             res.status(404).send();
@@ -142,7 +141,7 @@ const view: RequestHandler = async (req, res): Promise<void> => {
         }
 
         const token = req.headers['x-authorization'] as string;
-        const authUser = token ? await getUserFromToken(token) : null;
+        const authUser = token ? await User.getUserFromToken(token) : null;
         const isSelf = authUser && authUser.id === user.id;
 
         const response: any = {
@@ -176,7 +175,7 @@ const update: RequestHandler = async (req, res): Promise<void> => {
             res.status(401).send();
             return;
         }
-        const authUser = await getUserFromToken(token);
+        const authUser = await User.getUserFromToken(token);
         if (!authUser) {
             res.statusMessage = "Unauthorized: Invalid authorization token";
             res.status(401).send();
@@ -188,7 +187,7 @@ const update: RequestHandler = async (req, res): Promise<void> => {
             return;
         }
 
-        const targetUser = await getUserById(id);
+        const targetUser = await User.getUserById(id);
         if (!targetUser) {
             res.statusMessage = "Not Found";
             res.status(404).send();

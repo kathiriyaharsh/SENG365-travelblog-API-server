@@ -1,6 +1,8 @@
 import Logger from "../../config/logger";
 import {RequestHandler} from "express";
 import * as Blog from "../models/blog.model";
+import { imageFileExists, readImageFile, saveImageFile } from "../services/imageFileHandling"
+import { getUserFromToken } from "../models/user.model";
 
 export const getBlogImage: RequestHandler = async (req, res): Promise<void> => {
     try {
@@ -25,7 +27,7 @@ export const getBlogImage: RequestHandler = async (req, res): Promise<void> => {
             return;
         }
 
-        const exist = await Blog.imageFileExists(filename);
+        const exist = await imageFileExists(filename);
         if (!exist) {
             res.statusMessage = "Not Found";
             res.status(404).send();
@@ -36,7 +38,7 @@ export const getBlogImage: RequestHandler = async (req, res): Promise<void> => {
         const mimeMap: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif' };
         const mimeType = mimeMap[ext] || 'image/jpeg';
 
-        const image = await Blog.readImageFile(filename);
+        const image = await readImageFile(filename);
         res.setHeader('Content-Type', mimeType);
         res.status(200).send(image);
     } catch (error) {
@@ -68,7 +70,7 @@ export const setBlogImage: RequestHandler = async (req, res): Promise<void> => {
             res.status(401).send();
             return;
         }
-        const authUser = await Blog.getUserFromToken(token);
+        const authUser = await getUserFromToken(token);
         if (!authUser) {
             res.statusMessage = "Unauthorized";
             res.status(401).send();
@@ -107,7 +109,7 @@ export const setBlogImage: RequestHandler = async (req, res): Promise<void> => {
         const existingFilename = await Blog.getImage(id);
         const newFilename = `blog_${id}.${ext}`;
 
-        await Blog.saveImageFile(newFilename, imageData);
+        await saveImageFile(newFilename, imageData);
         await Blog.setImage(id, newFilename);
 
         if (existingFilename) {
