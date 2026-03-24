@@ -104,4 +104,48 @@ const clearAuthToken = async (id: number): Promise<void> => {
     }
 };
 
-export { getUserByEmail, emailInUse, insertUser, updateUser, setAuthToken, clearAuthToken }
+const getImage = async (userId: number): Promise<string | null | undefined> => {
+    const conn = await getPool().getConnection();
+    const query = 'SELECT image_filename FROM user WHERE id = ?';
+
+    try {
+        const [result] = await conn.query<RowDataPacket[]>(query, [userId]);
+        if (result.length === 0) return undefined; // user not found
+        return result[0].image_filename ?? null; // null = no image
+    } catch (err) {
+        Logger.error(err.sql);
+        throw err;
+    } finally {
+        conn.release();
+    }
+};
+
+const setImage = async (userId: number, filename: string): Promise<void> => {
+    const conn = await getPool().getConnection();
+    const query = 'UPDATE user SET image_filename = ? WHERE id = ?';
+
+    try {
+        await conn.query(query, [filename, userId]);
+    } catch (err) {
+        Logger.error(err.sql);
+        throw err;
+    } finally {
+        conn.release();
+    }
+};
+
+const removeImage = async (userId: number): Promise<void> => {
+    const conn = await getPool().getConnection();
+    const query = 'UPDATE user SET image_filename = NULL WHERE id = ?';
+
+    try {
+        await conn.query(query, [userId]);
+    } catch (err) {
+        Logger.error(err.sql);
+        throw err;
+    } finally {
+        conn.release();
+    }
+};
+
+export { getUserByEmail, emailInUse, insertUser, updateUser, setAuthToken, clearAuthToken, getImage, setImage, removeImage }
