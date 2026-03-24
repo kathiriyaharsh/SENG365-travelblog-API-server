@@ -37,7 +37,6 @@ export const reactToBlog: RequestHandler = async (req, res) => {
             return;
         }
 
-        // Blog exists
         const exists = await Blog.blogExists(id);
         if (!exists) {
             res.statusMessage = "Not Found";
@@ -45,7 +44,6 @@ export const reactToBlog: RequestHandler = async (req, res) => {
             return;
         }
 
-        // Auth
         const token = req.headers['x-authorization'] as string;
         if (!token) {
             res.statusMessage = "Unauthorized";
@@ -59,7 +57,6 @@ export const reactToBlog: RequestHandler = async (req, res) => {
             return;
         }
 
-        // Can't react to own blog
         const creatorId = await Blog.getCreatorId(id);
         if (creatorId === authUser.id) {
             res.statusMessage = "Forbidden: Cannot react to a blog you created";
@@ -67,7 +64,6 @@ export const reactToBlog: RequestHandler = async (req, res) => {
             return;
         }
 
-        // Validate reaction
         const { reaction } = req.body;
         if (!reaction || !Blog.isValidReaction(reaction)) {
             res.statusMessage = "Bad Request";
@@ -93,7 +89,6 @@ export const deleteReactionFromBlog: RequestHandler = async (req, res) => {
             return;
         }
 
-        // Blog exists
         const exists = await Blog.blogExists(id);
         if (!exists) {
             res.statusMessage = "Not Found";
@@ -101,7 +96,6 @@ export const deleteReactionFromBlog: RequestHandler = async (req, res) => {
             return;
         }
 
-        // Auth
         const token = req.headers['x-authorization'] as string;
         if (!token) {
             res.statusMessage = "Unauthorized";
@@ -166,7 +160,6 @@ export const addCommentToBlog: RequestHandler = async (req, res) => {
             return;
         }
 
-        // Blog exists
         const exists = await Blog.blogExists(id);
         if (!exists) {
             res.statusMessage = "Not Found";
@@ -174,7 +167,6 @@ export const addCommentToBlog: RequestHandler = async (req, res) => {
             return;
         }
 
-        // Auth
         const token = req.headers['x-authorization'] as string;
         if (!token) {
             res.statusMessage = "Unauthorized";
@@ -190,14 +182,12 @@ export const addCommentToBlog: RequestHandler = async (req, res) => {
 
         const { comment, parentId } = req.body;
 
-        // Validate comment
         if (!comment || typeof comment !== 'string' || comment.trim().length === 0 || comment.length > 512) {
             res.statusMessage = "Bad Request";
             res.status(400).send();
             return;
         }
 
-        // Validate parentId if provided
         if (parentId !== undefined && parentId !== null) {
             const parent = await Blog.getCommentById(Number(parentId));
             if (!parent) {

@@ -157,7 +157,6 @@ export const addBlog: RequestHandler = async (req, res) => {
 
         const { title, description, cityId, categoryIds, series } = req.body;
 
-        // Required fields
         if (!title || typeof title !== 'string' || title.trim().length === 0 || title.length > 128) {
             res.statusMessage = "Bad Request";
             res.status(400).send();
@@ -179,7 +178,7 @@ export const addBlog: RequestHandler = async (req, res) => {
             return;
         }
 
-        // Validate city
+        // city
         const cityValid = await Blog.cityExists(Number(cityId));
         if (!cityValid) {
             res.statusMessage = "Bad Request";
@@ -187,7 +186,7 @@ export const addBlog: RequestHandler = async (req, res) => {
             return;
         }
 
-        // Validate categories
+        // categories
         for (const catId of categoryIds) {
             const parseId = Number(catId);
 
@@ -205,7 +204,7 @@ export const addBlog: RequestHandler = async (req, res) => {
             }
         }
 
-        // Validate series
+        // series
         if (series !== undefined) {
             if (typeof series !== 'string' || series.trim().length === 0 || series.length > 64) {
                 res.statusMessage = "Bad Request";
@@ -266,7 +265,6 @@ export const updateBlog: RequestHandler = async (req, res) => {
 
         const { title, description, cityId, categoryIds, series } = req.body;
 
-        // Validate all fields
         if (title !== undefined && (typeof title !== 'string' || title.trim().length === 0 || title.length > 128)) {
             res.statusMessage = "Bad Request";
             res.status(400).send();

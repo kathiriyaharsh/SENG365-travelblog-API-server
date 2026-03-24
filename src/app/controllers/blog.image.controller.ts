@@ -4,6 +4,18 @@ import * as Blog from "../models/blog.model";
 import { imageFileExists, readImageFile, saveImageFile } from "../services/imageFileHandling"
 import { getUserFromToken } from "../models/user.model";
 
+const EXT_TO_MIME: Record<string, string> = {
+    'png': 'image/png',
+    'jpg': 'image/jpeg',
+    'gif': 'image/gif',
+};
+
+const MIME_TO_EXT: Record<string, string> = {
+    'image/png':  'png',
+    'image/jpeg': 'jpg',
+    'image/gif':  'gif',
+};
+
 export const getBlogImage: RequestHandler = async (req, res): Promise<void> => {
     try {
         const id = Number(req.params.id);
@@ -35,8 +47,7 @@ export const getBlogImage: RequestHandler = async (req, res): Promise<void> => {
         }
 
         const ext = filename.split('.').pop();
-        const mimeMap: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif' };
-        const mimeType = mimeMap[ext] || 'image/jpeg';
+        const mimeType = EXT_TO_MIME[ext] || 'image/jpeg';
 
         const image = await readImageFile(filename);
         res.setHeader('Content-Type', mimeType);
@@ -48,12 +59,6 @@ export const getBlogImage: RequestHandler = async (req, res): Promise<void> => {
     }
 }
 
-const MIME_TO_EXT: Record<string, string> = {
-    'image/png':  'png',
-    'image/jpeg': 'jpg',
-    'image/gif':  'gif',
-};
-
 export const setBlogImage: RequestHandler = async (req, res): Promise<void> => {
     try {
         const id = Number(req.params.id);
@@ -63,7 +68,6 @@ export const setBlogImage: RequestHandler = async (req, res): Promise<void> => {
             return;
         }
 
-        // Auth
         const token = req.headers['x-authorization'] as string;
         if (!token) {
             res.statusMessage = "Unauthorized";
@@ -77,7 +81,6 @@ export const setBlogImage: RequestHandler = async (req, res): Promise<void> => {
             return;
         }
 
-        // Check blog exists
         const creatorId = await Blog.getCreatorId(id);
         if (creatorId === null) {
             res.statusMessage = "Not Found";
@@ -90,7 +93,6 @@ export const setBlogImage: RequestHandler = async (req, res): Promise<void> => {
             return;
         }
 
-        // Validate content type
         const contentType = req.headers['content-type'];
         const ext = MIME_TO_EXT[contentType];
         if (!ext) {

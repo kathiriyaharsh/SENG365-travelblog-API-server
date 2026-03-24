@@ -3,6 +3,18 @@ import Logger from "../../config/logger";
 import * as User from "../models/user.model";
 import { imageFileExists, readImageFile, saveImageFile } from "../services/imageFileHandling"
 
+const EXT_TO_MIME: Record<string, string> = {
+    'png': 'image/png',
+    'jpg': 'image/jpeg',
+    'gif': 'image/gif',
+};
+
+const MIME_TO_EXT: Record<string, string> = {
+    'image/png':  'png',
+    'image/jpeg': 'jpg',
+    'image/gif':  'gif',
+};
+
 const getImage: RequestHandler = async (req, res): Promise<void> => {
     try {
         const id = Number(req.params.id);
@@ -34,8 +46,7 @@ const getImage: RequestHandler = async (req, res): Promise<void> => {
         }
 
         const ext = filename.split('.').pop();
-        const mimeMap: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif' };
-        const mimeType = mimeMap[ext] || 'image/jpeg';
+        const mimeType = EXT_TO_MIME[ext] || 'image/jpeg';
         const image = await readImageFile(filename);
 
         res.setHeader('Content-Type', mimeType);
@@ -46,12 +57,6 @@ const getImage: RequestHandler = async (req, res): Promise<void> => {
         res.status(500).send();
     }
 }
-
-const MIME_TO_EXT: Record<string, string> = {
-    'image/png':  'png',
-    'image/jpeg': 'jpg',
-    'image/gif':  'gif',
-};
 
 const setImage: RequestHandler = async (req, res): Promise<void> => {
     try {
@@ -88,7 +93,6 @@ const setImage: RequestHandler = async (req, res): Promise<void> => {
             return;
         }
 
-        // Validate content type
         const contentType = req.headers['content-type'];
         const ext = MIME_TO_EXT[contentType];
         if (!ext) {
