@@ -2,6 +2,7 @@ import {RequestHandler} from "express";
 import Logger from "../../config/logger";
 import * as User from "../models/user.model";
 import { imageFileExists, readImageFile, saveImageFile } from "../services/imageFileHandling"
+import {sendError} from "../services/errorMessage";
 
 const EXT_TO_MIME: Record<string, string> = {
     'png': 'image/png',
@@ -18,32 +19,15 @@ const MIME_TO_EXT: Record<string, string> = {
 const getImage: RequestHandler = async (req, res): Promise<void> => {
     try {
         const id = Number(req.params.id);
-        if (isNaN(id)) {
-            res.statusMessage = "Bad Request";
-            res.status(400).send();
-            return;
-        }
+        if (isNaN(id)) return sendError(res, 400, "Bad Request");
 
         const filename = await User.getImage(id);
-        if (filename === undefined) {
-            // user not found
-            res.statusMessage = "Not Found";
-            res.status(404).send();
-            return;
-        }
-        if (!filename) {
-            // user exists but has no image
-            res.statusMessage = "Not Found";
-            res.status(404).send();
-            return;
-        }
+        if (filename === undefined) return sendError(res, 404, "Not Found"); // user not found
+
+        if (!filename) return sendError(res, 404, "Not Found"); // user exists but has no image
 
         const exist = await imageFileExists(filename);
-        if (!exist) {
-            res.statusMessage = "Not Found";
-            res.status(404).send();
-            return;
-        }
+        if (!exist) return sendError(res, 404, "Not Found");
 
         const ext = filename.split('.').pop();
         const mimeType = EXT_TO_MIME[ext] || 'image/jpeg';
@@ -61,52 +45,25 @@ const getImage: RequestHandler = async (req, res): Promise<void> => {
 const setImage: RequestHandler = async (req, res): Promise<void> => {
     try {
         const id = Number(req.params.id);
-        if (isNaN(id)) {
-            res.statusMessage = "Bad Request";
-            res.status(400).send();
-            return;
-        }
+        if (isNaN(id)) return sendError(res, 400, "Bad Request");
 
         const token = req.headers['x-authorization'] as string;
-        if (!token) {
-            res.statusMessage = "Unauthorized";
-            res.status(401).send();
-            return;
-        }
-        const authUser = await User.getUserFromToken(token);
-        if (!authUser) {
-            res.statusMessage = "Unauthorized";
-            res.status(401).send();
-            return;
-        }
+        if (!token) return sendError(res, 401, "Unauthorized");
 
-        if (authUser.id !== id) {
-            res.statusMessage = "Forbidden: Cannot change another user's profile photo";
-            res.status(403).send();
-            return;
-        }
+        const authUser = await User.getUserFromToken(token);
+        if (!authUser) return sendError(res, 401, "Unauthorized");
+
+        if (authUser.id !== id) return sendError(res, 403, "Forbidden: Cannot change another user's profile photo");
 
         const user = await User.getUserById(id);
-        if (!user) {
-            res.statusMessage = "Not Found";
-            res.status(404).send();
-            return;
-        }
+        if (!user) return sendError(res, 404, "Not Found");
 
         const contentType = req.headers['content-type'];
         const ext = MIME_TO_EXT[contentType];
-        if (!ext) {
-            res.statusMessage = "Bad Request: Invalid image type";
-            res.status(400).send();
-            return;
-        }
+        if (!ext) return sendError(res, 400, "Bad Request: Invalid image type");
 
         const imageData = req.body as Buffer;
-        if (!imageData || imageData.length === 0) {
-            res.statusMessage = "Bad Request";
-            res.status(400).send();
-            return;
-        }
+        if (!imageData || imageData.length === 0) return sendError(res, 400, "Bad Request");
 
         const existingFilename = await User.getImage(id);
         const newFilename = `user_${id}.${ext}`;
@@ -129,44 +86,21 @@ const setImage: RequestHandler = async (req, res): Promise<void> => {
 const deleteImage: RequestHandler = async (req, res): Promise<void> => {
     try {
         const id = Number(req.params.id);
-        if (isNaN(id)) {
-            res.statusMessage = "Bad Request";
-            res.status(400).send();
-            return;
-        }
+        if (isNaN(id)) return sendError(res, 400, "Bad Request");
 
         const token = req.headers['x-authorization'] as string;
-        if (!token) {
-            res.statusMessage = "Unauthorized";
-            res.status(401).send();
-            return;
-        }
-        const authUser = await User.getUserFromToken(token);
-        if (!authUser) {
-            res.statusMessage = "Unauthorized";
-            res.status(401).send();
-            return;
-        }
+        if (!token) return sendError(res, 401, "Unauthorized");
 
-        if (authUser.id !== id) {
-            res.statusMessage = "Forbidden: Cannot delete another user's profile photo";
-            res.status(403).send();
-            return;
-        }
+        const authUser = await User.getUserFromToken(token);
+        if (!authUser) return sendError(res, 401, "Unauthorized");
+
+        if (authUser.id !== id) return sendError(res, 403, "Forbidden: Cannot delete another user's profile photo");
 
         const filename = await User.getImage(id);
-        if (filename === undefined) {
-            // user not found
-            res.statusMessage = "Not Found";
-            res.status(404).send();
-            return;
-        }
-        if (!filename) {
-            // user has no image
-            res.statusMessage = "Not Found";
-            res.status(404).send();
-            return;
-        }
+        if (filename === undefined) return sendError(res, 404, "Not Found"); // user not found
+
+        if (!filename) return sendError(res, 404, "Not Found"); // user has no image
+
 
         await User.removeImage(id);
         res.status(200).send();
