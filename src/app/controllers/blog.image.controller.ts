@@ -3,6 +3,7 @@ import {RequestHandler} from "express";
 import * as Blog from "../models/blog.model";
 import { imageFileExists, readImageFile, saveImageFile } from "../services/imageFileHandling"
 import { getUserFromToken } from "../models/user.model";
+import { sendError } from "../services/errorMessage";
 
 const EXT_TO_MIME: Record<string, string> = {
     'png': 'image/png',
@@ -19,32 +20,15 @@ const MIME_TO_EXT: Record<string, string> = {
 export const getBlogImage: RequestHandler = async (req, res): Promise<void> => {
     try {
         const id = Number(req.params.id);
-        if (isNaN(id)) {
-            res.statusMessage = "Bad Request";
-            res.status(400).send();
-            return;
-        }
+        if (isNaN(id)) return sendError(res, 400, "Bad Request");
 
         const filename = await Blog.getImage(id);
-        if (filename === undefined) {
-            // blog not found
-            res.statusMessage = "Not Found";
-            res.status(404).send();
-            return;
-        }
-        if (!filename) {
-            // blog exists but has no image
-            res.statusMessage = "Not Found";
-            res.status(404).send();
-            return;
-        }
+        if (filename === undefined) return sendError(res, 400, "Not Found"); // blog not found
+
+        if (!filename) return sendError(res, 404, "Not Found"); // blog exists but has no image
 
         const exist = await imageFileExists(filename);
-        if (!exist) {
-            res.statusMessage = "Not Found";
-            res.status(404).send();
-            return;
-        }
+        if (!exist) return sendError(res, 404, "Not Found");
 
         const ext = filename.split('.').pop();
         const mimeType = EXT_TO_MIME[ext] || 'image/jpeg';
@@ -62,51 +46,25 @@ export const getBlogImage: RequestHandler = async (req, res): Promise<void> => {
 export const setBlogImage: RequestHandler = async (req, res): Promise<void> => {
     try {
         const id = Number(req.params.id);
-        if (isNaN(id)) {
-            res.statusMessage = "Bad Request";
-            res.status(400).send();
-            return;
-        }
+        if (isNaN(id)) return sendError(res, 400, "Bad Request");
 
         const token = req.headers['x-authorization'] as string;
-        if (!token) {
-            res.statusMessage = "Unauthorized";
-            res.status(401).send();
-            return;
-        }
+        if (!token) return sendError(res, 401, "Unauthorized");
+
         const authUser = await getUserFromToken(token);
-        if (!authUser) {
-            res.statusMessage = "Unauthorized";
-            res.status(401).send();
-            return;
-        }
+        if (!authUser) return sendError(res, 401, "Unauthorized");
 
         const creatorId = await Blog.getCreatorId(id);
-        if (creatorId === null) {
-            res.statusMessage = "Not Found";
-            res.status(404).send();
-            return;
-        }
-        if (creatorId !== authUser.id) {
-            res.statusMessage = "Forbidden: Only the creator of a blog can change the hero image";
-            res.status(403).send();
-            return;
-        }
+        if (creatorId === null) return sendError(res, 404, "Not Found");
+
+        if (creatorId !== authUser.id) return sendError(res, 403, "Forbidden: Only the creator of a blog can change the hero image");
 
         const contentType = req.headers['content-type'];
         const ext = MIME_TO_EXT[contentType];
-        if (!ext) {
-            res.statusMessage = "Bad Request: Invalid image type";
-            res.status(400).send();
-            return;
-        }
+        if (!ext) return sendError(res, 400, "Bad Request: Invalid image type");
 
         const imageData = req.body as Buffer;
-        if (!imageData || imageData.length === 0) {
-            res.statusMessage = "Bad Request";
-            res.status(400).send();
-            return;
-        }
+        if (!imageData || imageData.length === 0) return sendError(res, 400, "Bad Request");
 
         const existingFilename = await Blog.getImage(id);
         const newFilename = `blog_${id}.${ext}`;
