@@ -59,13 +59,13 @@ export const getAllBlogs: RequestHandler = async (req, res) => {
 
         const filters = {
             startIndex: startIndex !== undefined ? Number(startIndex) : undefined,
-            count:      count !== undefined ? Number(count) : undefined,
-            q:          q as string | undefined,
+            count: count !== undefined ? Number(count) : undefined,
+            q: q as string | undefined,
             categoryIds: parsedCategoryIds,
-            cityIds:    parsedCityIds,
+            cityIds: parsedCityIds,
             numReactions: numReactions !== undefined ? Number(numReactions) : undefined,
-            creatorId:  creatorId !== undefined ? Number(creatorId) : undefined,
-            sortBy:     (sortBy as string) || 'CREATED_DESC',
+            creatorId: creatorId !== undefined ? Number(creatorId) : undefined,
+            sortBy: (sortBy as string) || 'CREATED_DESC',
             interactedByMe: interactedByMe === 'true', authUserId,
         };
 

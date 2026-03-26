@@ -12,9 +12,9 @@ const EXT_TO_MIME: Record<string, string> = {
 };
 
 const MIME_TO_EXT: Record<string, string> = {
-    'image/png':  'png',
+    'image/png': 'png',
     'image/jpeg': 'jpg',
-    'image/gif':  'gif',
+    'image/gif': 'gif',
 };
 
 export const getBlogImage: RequestHandler = async (req, res): Promise<void> => {
